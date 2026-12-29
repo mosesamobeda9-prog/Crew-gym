@@ -31,5 +31,5 @@ const chat={
  async send(id,text){const {error}=await sb.from('messages').insert({id,uid:me.id,text});if(error)throw error},
  onChange(cb){sb.channel('chat').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},()=>cb()).subscribe()}};
 async function crewLast(){const {data}=await sb.from('docs').select('uid,data').eq('col','workouts').order('updated_at',{ascending:false}).limit(400);const m={};for(const r of data||[]){const s=+r.data?.start||0;if(s>(m[r.uid]||0))m[r.uid]=s}return m}
-return {start,signIn,signUp,join,signOut,chat,crewLast,MEDIA,members:()=>members,me:()=>me,member:()=>member,coach:()=>coach,isCoach:()=>!!member?.is_coach};
+return {sb,start,signIn,signUp,join,signOut,chat,crewLast,MEDIA,members:()=>members,me:()=>me,member:()=>member,coach:()=>coach,isCoach:()=>!!member?.is_coach};
 })();

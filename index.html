@@ -1,8 +1,16 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Crew gym log</title>
-<meta name="claude:search" content="Gym log: a personal workout tracker with a library of 519 exercises and stretches, each with real demonstration videos or two photos, numbered steps and a how-to video search, after-workout stretches for the muscles you worked, and 31 research-based programmes. A personal gym and workout tracker in kilograms. Start a routine or have one built from rested muscles, tick off sets in a simple table with a number pad, a target for every set, warm-ups, supersets and a rest ring, then review a calendar, records, one-rep max and muscle recovery on a body map. Black screens, white type, one volt-yellow accent, wide heavy uppercase titles, video-led cards, rolling numbers, weekly goal ring, training heatmap and charts you can drag across. Also: lifting log, strength tracker, workout diary, like Hevy, Strong, Fitbod or Wotive.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:search" content="Gym log: a personal workout tracker with a library of 519 exercises and stretches, each with real demonstration videos or two photos, numbered steps and a how-to video search, after-workout stretches for the muscles you worked, and 41 research-based programmes. A personal gym and workout tracker in kilograms. Start a routine or have one built from rested muscles, tick off sets in a simple table with a number pad, a target for every set, warm-ups, supersets and a rest ring, then review a calendar, records, one-rep max and muscle recovery on a body map. Black screens, white type, one volt-yellow accent, wide heavy uppercase titles, video-led cards, rolling numbers, weekly goal ring, training heatmap and charts you can drag across. Also: lifting log, strength tracker, workout diary, like Hevy, Strong, Fitbod or Wotive.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Gym log">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,125,800;0,125,900;1,125,800;1,125,900&family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
 /* Colour has jobs: blue acts, green is done, red is muscle, gold is a record. Big blue tile = the one thing to do or read first. */
@@ -260,6 +268,24 @@ main.chat{padding-bottom:calc(var(--navh,64px) + 90px)}
 a.btn.main{background:var(--act);color:#000;text-transform:uppercase;font-weight:800;letter-spacing:.05em;font-size:15px}
 .ytwrap{position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#111}.yt{position:absolute;inset:0;width:100%;height:100%;border:0}
 .auth{min-height:calc(100dvh - 40px);display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:24px}.auth h1{font-size:clamp(44px,14vw,64px);line-height:.9;font-style:italic;font-weight:900}.auth .stack{margin-top:22px}.auth input,.auth select{width:100%;min-height:50px;font-size:16px}.auth .msg{color:var(--act);min-height:20px;margin-top:8px}
+/* v11 */
+.wk span.gym{box-shadow:inset 0 0 0 1.5px var(--act);color:#fff}
+.wk span.gym.miss{box-shadow:inset 0 0 0 1.5px #ff6b6b;color:#ff6b6b}
+.wk span.gym.done{box-shadow:none}
+.card.soft{background:#111}
+.card.miss{box-shadow:0 0 0 1px #ff6b6b55,var(--sh)}
+.dayrow{display:flex;justify-content:space-between;gap:6px}
+.dayrow button{width:44px;min-width:44px;height:44px;padding:0;border-radius:50%;background:#161616;color:#9a9a9a;box-shadow:inset 0 0 0 1.5px #2a2a2a;font-weight:800}
+.dayrow button[aria-pressed=true]{background:var(--act);color:#000;box-shadow:none}
+.bal div{display:grid;grid-template-columns:92px 1fr 34px;align-items:center;gap:10px;font-size:13px;padding:5px 0}
+.bal i{display:block;height:10px;border-radius:5px;background:#ffffff14;overflow:hidden}
+.bal b{display:block;height:100%;border-radius:5px;background:var(--act);min-width:2px}
+.bal .none b{background:#ff6b6b}.bal .low b{background:#ffb347}.bal .high b{background:#9a9a9a}
+.bal em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:var(--dim)}
+#nav button{position:relative}
+#nav .dot{position:absolute;top:4px;right:calc(50% - 22px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--act);color:#000;font-size:11px;font-weight:800;display:grid;place-items:center;font-style:normal}
+.plan .row button{min-height:0;padding:0;background:none;color:var(--act);font-size:13px;letter-spacing:.08em;text-transform:uppercase;font-weight:700}
+@media (display-mode: standalone){body{padding-top:env(safe-area-inset-top)}}
 </style></head><body>
 <div id="sync" role="status" hidden></div>
 <main id="view"><h1 class="top">Gym log</h1><p class="dim">Opening your log…</p></main>

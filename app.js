@@ -101,7 +101,7 @@ function records(w){const out=[];
   if(m.rm>b.rm+.01)out.push({ex:id,s:r,t:`${num(m.rm)} kg`,l:'Best estimated 1-rep max'});
   if(m.vol>b.vol)out.push({ex:id,s:v,t:`${num(m.vol)} kg`,l:'Most weight moved in a set'})}
  return out}
-const nextUp=()=>{const r=routines();if(!r.length)return;const l=works().find(w=>r.some(x=>x.id===w.routine));return r[l?(r.findIndex(x=>x.id===l.routine)+1)%r.length:0]};
+const nextUp=()=>{const r=routines();if(!r.length)return;const pt=typeof plannedToday==='function'&&plannedToday();if(pt)return pt;const l=works().find(w=>r.some(x=>x.id===w.routine));return r[l?(r.findIndex(x=>x.id===l.routine)+1)%r.length:0]};
 const day=t=>new Date(t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
 const midnight=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d};
 const ago=t=>{const n=Math.round((midnight(Date.now())-midnight(t))/864e5);return n<1?'today':n===1?'yesterday':n+' days ago'};
@@ -635,4 +635,207 @@ document.addEventListener('input',e=>{const t=e.target;
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({edit,tab,openId,exId}));
 const boot=d=>{edit=d.edit||null;exId=d.exId||null;const h=location.hash.slice(1);tab=d.tab||(S[h]&&h!=='edit'?h:active?'session':'today');openId=d.openId||null;enter=true;draw();connect()};
 loadDB().then(ok=>{if(!ok)console.warn('exercises.json did not load; using the built-in list');hot?.ready?hot.ready(boot):boot(hot?.data??{})});
+/* v11: installable app, gym days + reminders + catch-up, progression, muscle balance, push notifications.
+   Loads after app.js and builds on its globals. Evidence: Pelland et al. 2025 (Sports Med) dose-response;
+   detraining reviews (strength holds ~3 weeks); double progression / 2-for-2 rule. */
+/* ===== v11 ===== */
+const VAPID_PUB='BH0S4Id5ZzyHKKDFYh1JF0znIQqHTtPTQiCc68u4FPGzGM6KvJVqEPWtxUwn5NO-0aeiT2466gszyWEWpyRI5Gs';
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const dayIdx=t=>(new Date(t).getDay()+6)%7;
+const tzName=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone}catch{return 'Europe/London'}};
+const sched=()=>{const p=prefs();return {days:Array.isArray(p.days)?p.days:[],plan:p.plan||{},at:p.remindAt||'17:00',notify:{rest:true,chat:true,remind:true,...(p.notify||{})}}};
+const plannedRoutine=di=>routines().find(r=>r.id===sched().plan[di])||null;
+const dayName=t=>new Date(t).toLocaleDateString('en-GB',{weekday:'long'});
+const nextPlanned=(from=Date.now())=>{const s=sched();if(!s.days.length)return null;const t0=midnight(from);for(let k=0;k<=7;k++){const d=new Date(t0);d.setDate(d.getDate()+k);const di=dayIdx(d);if(!s.days.includes(di)){continue}if(k===0&&works().some(x=>+midnight(x.start)===+d))continue;return {t:+d,di,k,r:plannedRoutine(di)}}return null};
+const musclesOf=r=>new Set(r?r.items.flatMap(i=>ex(i.ex).p):[]);
+const overlap=(a,b)=>{const A=musclesOf(a),B=musclesOf(b);if(!A.size)return 0;let n=0;A.forEach(k=>{if(B.has(k))n++});return n/A.size};
+
+/* ---------- missed sessions and catch-up ---------- */
+function missed(){const s=sched();if(!s.days.length)return [];const w=works(),last=w[0]?.start||0,t0=midnight(Date.now()),out=[];
+ for(let k=1;k<=14;k++){const d=new Date(t0);d.setDate(d.getDate()-k);if(+d<=last)break;const di=dayIdx(d);if(s.days.includes(di))out.push({t:+d,di,r:plannedRoutine(di)})}
+ return out}
+function shortItems(r){const c=r.items.filter(i=>ex(i.ex).mech==='compound');const l=(c.length>=3?c:r.items).slice(0,4);return l.map(i=>newItem(i.ex,2,i.r,top(i),false))}
+function catchUp(){const m=missed();if(!m.length)return null;const p=prefs();if(p.missAck&&p.missAck>=m[0].t)return null;
+ const w=works(),gap=w.length?Math.floor((Date.now()-w[0].start)/864e5):0,m0=m[0],R=m0.r||nextUp();if(!R)return null;
+ const n=nextPlanned(),RN=n?.r||(n?nextUp():null),todayPlanned=n&&n.k===0,sameSoon=n&&n.k<=1&&RN&&overlap(R,RN)>=.5;
+ const o={ex:R,title:`You missed ${R.name} on ${DAYS[m0.di]}`,t:m0.t,full:true,short:true};
+ if(gap>=21){o.title=`${gap} days since you last trained`;o.body='Strength holds for about three weeks, so very little is lost. Come back at about 85% of your old weights and two sets per exercise this week, then build. The lighter-week setting does that for you.';o.k='comeback';return o}
+ if(m.length>=2&&gap>=7){o.body=`${m.length} sessions missed. A week off costs almost nothing: pick up ${R.name} at the same weights. If the first sets feel heavy, take 5% off and finish the session.`;o.k='week';return o}
+ if(todayPlanned){if(RN&&overlap(R,RN)>=.5)o.body=`Skip it. Today is ${RN.name} as planned and it trains the same muscles. Doubling up only makes you tired. Weights stay the same.`;
+  else o.body=`Today is ${RN?RN.name:'your next session'} as planned. Do that, and slot ${R.name} into your next free day only if a rest day still sits before its next turn. Never two sessions in one day.`;
+  o.k='skip';o.full=false;o.short=false;return o}
+ if(sameSoon){o.body=`Skip it. ${RN.name} ${n.k===0?'today':'tomorrow'} trains the same muscles, and back-to-back sessions for one muscle just add fatigue. Carry on with the plan at the same weights.`;o.k='skip';o.full=false;o.short=false;return o}
+ o.body=`Today is free${n?` and ${RN?RN.name:'your next session'} is not until ${dayName(n.t)}`:''}, so do it today at the same weights. Short on time? The 30-minute version keeps the big lifts at two sets each: volume can drop by half for a few weeks without losing anything, as long as the weight stays.`;o.k='move';return o}
+function catchCard(){const c=catchUp();if(!c||active)return '';
+ return `<div class="card miss" style="margin-top:16px"><p class="eyebrow">Catch up</p><h3 style="margin-top:4px">${esc(c.title)}</h3><p class="small dim" style="margin:6px 0 12px">${esc(c.body)}</p><div class="${c.full&&c.short?'pair':''}">${c.k==='comeback'?`<button class="main" data-a="comeback" data-v="${esc(c.ex.id)}">Start lighter</button>`:c.full?`<button class="main" data-a="start" data-v="${esc(c.ex.id)}">Do ${esc(c.ex.name)}</button>`:''}${c.short?`<button data-a="short" data-v="${esc(c.ex.id)}">30-minute version</button>`:''}${!c.full&&!c.short?`<button class="main" data-a="missok">Got it</button>`:''}</div>${c.full||c.short?`<button class="text" style="margin-top:4px" data-a="missok">Dismiss</button>`:''}</div>`}
+
+/* ---------- gym days sheet ---------- */
+function daysSheet(){const s=sched(),rs=routines(),times=[];for(let h=5;h<=22;h++)for(const m of ['00','30'])times.push(`${String(h).padStart(2,'0')}:${m}`);
+ sheet('Gym days',`<div class="stack"><p class="dim small">Pick the days you train. Today marks them, the coach plans around them, and reminders use them.</p><div class="dayrow" id="dayrow">${DAYS.map((d,i)=>`<button data-a="dayt" data-v="${i}" aria-pressed="${s.days.includes(i)}" aria-label="${d}">${d[0]}</button>`).join('')}</div><div id="dayplan">${dayPlanHTML(s,rs)}</div><label>Remind me at<select id="remat">${times.map(t=>`<option ${t===s.at?'selected':''}>${t}</option>`).join('')}</select></label><button class="main" data-a="savedays">Save</button><p class="small dim">Reminders arrive as notifications on gym days if you have not trained yet, and the morning after a missed one with your catch-up plan. Turn notifications on in Settings.</p></div>`)}
+const dayOpt=(r,i,s)=>'<option value="'+esc(r.id)+'"'+(s.plan[i]===r.id?' selected':'')+'>'+esc(r.name)+'</option>';
+const dayRow=(i,s,rs)=>'<label class="row" style="gap:10px"><span style="width:44px;flex:none">'+DAYS[i]+'</span><select data-day="'+i+'"><option value="">Next in order</option>'+rs.map(r=>dayOpt(r,i,s)).join('')+'</select></label>';
+const dayPlanHTML=(s,rs)=>s.days.length&&rs.length?'<label>What you do on each day</label>'+[...s.days].sort((a,b)=>a-b).map(i=>dayRow(i,s,rs)).join(''):'';
+function wkMark(html){const s=sched();if(!s.days.length)return html;const miss=new Set(missed().map(m=>m.di));let i=-1;
+ return html.replace(/<span class="([^"]*)">/g,(m,c)=>{i++;if(i>6||!s.days.includes(i))return m;const cls=c+' gym'+(miss.has(i)?' miss':'');return `<span class="${cls.trim()}">`})}
+
+/* ---------- progression: what to lift next and when ---------- */
+const LOWER=['quads','hams','glutes','adductors'];
+function stepFor(x){const lower=x.mech==='compound'&&x.p.some(k=>LOWER.includes(k));if(x.eq==='barbell')return lower?5:2.5;if(x.eq==='dumbbell')return 2;if(x.eq==='machine'||x.eq==='cable')return lower?10:5;return STEP[x.eq]||2.5}
+function sessionsFor(id){const out=[];for(const w of works()){if(w.light||w.id===active?.id)continue;const i=w.items.find(i=>i.ex===id&&i.sets.some(good));if(i)out.push({t:w.start,sets:i.sets.filter(good),lo:i.r||8,hi:top(i)})}return out}
+const topW11=s=>Math.max(...s.map(o=>o.kg));
+function nextFor(id,lo,hi){const h=sessionsFor(id);if(!h.length)return null;const x=ex(id),l=h[0];lo=lo||l.lo;hi=hi||l.hi;const kg=topW11(l.sets),at=l.sets.filter(s=>s.kg===kg),step=stepFor(x);
+ const repsAt=o=>{const k=topW11(o.sets);return o.sets.filter(s=>s.kg===k).reduce((a,s)=>a+s.r,0)};
+ const allTop=at.every(s=>s.r>=hi)&&!at.some(s=>s.e==='hard'),hard=at.some(s=>s.e==='hard'),easy=at.length&&at.every(s=>s.e==='easy');
+ const stall=h.length>=3&&h.slice(0,3).every(o=>topW11(o.sets)===kg)&&repsAt(h[0])<=repsAt(h[2]);
+ const base={id,kg,step,lo,hi,last:l.t,sets:at.length};
+ if(allTop||(easy&&at.every(s=>s.r>=lo)))return {...base,k:'up',nkg:roundTo(kg+step,PLATED[x.eq]),nr:lo,why:`Every set reached ${hi} reps at ${kgs(kg)} kg${easy?' and felt easy':''}. Add ${step} kg and start again at ${lo} reps.`};
+ if(stall)return hard?{...base,k:'deload',nkg:roundTo(kg*.9,PLATED[x.eq]),nr:hi,why:`Three sessions stuck at ${kgs(kg)} kg and it feels hard. That is fatigue, not weakness: drop to 90% for one week, then climb back.`}
+  :{...base,k:'push',nkg:kg,nr:lo,why:`Three sessions at the same numbers. Before adding weight, add one rep to the first set only, or a fourth set. If that fails twice, swap the exercise for a few weeks.`};
+ const need=at.reduce((a,s)=>a+Math.max(0,hi-s.r),0),n=Math.max(1,Math.min(6,Math.ceil(need/Math.max(1,at.length))));
+ return {...base,k:'hold',nkg:kg,nr:Math.min(hi,Math.min(...at.map(s=>s.r))+1),eta:n,why:`Keep ${kgs(kg)} kg and add a rep per set until all ${at.length||3} sets hit ${hi}. About ${n} session${n===1?'':'s'} to go, then ${kgs(roundTo(kg+step,PLATED[x.eq]))} kg.`}}
+function etaDate(id,n){const s=sched(),rid=routines().find(r=>r.items.some(i=>i.ex===id))?.id;let t=midnight(Date.now()),c=0;
+ for(let k=1;k<=42&&c<n;k++){const d=new Date(t);d.setDate(d.getDate()+k);const di=dayIdx(d);if(s.days.length){if(!s.days.includes(di))continue;const pr=s.plan[di];if(rid&&pr&&pr!==rid)continue}else if(k%3)continue;c++;if(c===n)return +d}return null}
+function progRow(o){const x=ex(o.id),when=o.k==='hold'&&o.eta?etaDate(o.id,o.eta):null;
+ return `<button class="xr" data-a="openex" data-v="${esc(o.id)}"><span class="ci ${o.k==='up'?'up':o.k==='deload'?'stuck':o.k==='push'?'stuck':'pr'}">${ico(o.k==='up'?'up':o.k==='hold'?'aim':'swap')}</span><span class="grow"><h3>${esc(x.name)}</h3><span class="dim small">Now ${kgs(o.kg)} kg · next ${kgs(o.nkg)} kg × ${o.nr}${when?` · up around ${day(when)}`:o.k==='up'?' · next session':''}</span></span>${ico('fwd')}</button>`}
+function liftSheet(){const ids=[...new Set(routines().flatMap(r=>r.items.map(i=>[i.ex,i.r,top(i)])))];const seen=new Set(),rows=[];for(const [id,lo,hi] of ids){if(seen.has(id))continue;seen.add(id);const o=nextFor(id,lo,hi);if(o)rows.push(o)}
+ const ord={up:0,deload:1,push:2,hold:3};rows.sort((a,b)=>ord[a.k]-ord[b.k]);
+ sheet('Progression',`<div class="stack"><p class="dim small">Double progression: keep the weight until every set reaches the top of its rep range with a rep or two in reserve, then add the smallest jump and start again at the bottom of the range. Upper body barbells go up 2.5 kg, squats and deadlifts 5 kg, dumbbells 2 kg, machines one plate.</p>${rows.length?`<div>${rows.map(progRow).join('')}</div>`:'<p class="dim">Log a routine exercise and the next target appears here.</p>'}</div>`)}
+function progCard(x){if(x.k==='st')return '';const it=routines().flatMap(r=>r.items).find(i=>i.ex===x.id),o=nextFor(x.id,it?.r,it?top(it):0);if(!o)return '';const when=o.k==='hold'&&o.eta?etaDate(o.id,o.eta):null;
+ return `<div class="card soft" style="margin-top:14px;padding:14px"><p class="eyebrow">Next time</p><div class="row" style="margin-top:4px;align-items:baseline;gap:8px"><b style="font-size:26px">${kgs(o.nkg)} kg</b><span class="dim">× ${o.nr} reps${o.k==='hold'?`, aiming ${o.hi}`:''}</span></div><p class="small dim" style="margin-top:6px">${esc(o.why)}${when?` Around ${day(when)}.`:''}</p></div>`}
+
+/* ---------- muscle balance ---------- */
+const PUSH=['chest','shoulders','triceps'],PULL=['lats','upperback','biceps','traps'],LEGS=['quads','hams','glutes','calves','adductors'],MAJOR=['chest','lats','upperback','shoulders','quads','hams','glutes','biceps','triceps','calves','abs'];
+const setsOf=rs=>muscleSets(rs.flatMap(r=>r.items.map(i=>({ex:i.ex,sets:Array(i.n).fill({r:1})}))),ex);
+function planSets(){const s=sched(),rs=routines();if(!rs.length)return {};let plan;if(s.days.length){let k=0;plan=s.days.map(di=>plannedRoutine(di)||rs[k++%rs.length])}else plan=rs;return setsOf(plan)}
+function logSets(){const w=works().filter(x=>Date.now()-x.start<28*864e5);if(!w.length)return null;const span=Math.max(1,Math.min(4,Math.ceil((Date.now()-w[w.length-1].start)/WEEK)));const m=muscleSets(w.flatMap(x=>x.items),ex);for(const k in m)m[k]=m[k]/span;return m}
+const sum=(m,l)=>l.reduce((a,k)=>a+(m[k]||0),0);
+function balance(){const P=planSets(),L=logSets(),use=L&&works().length>=4?L:P,src=use===L?'logged':'planned',goal=prefs().goal,issues=[];if(!Object.keys(use).length)return null;
+ for(const k of MAJOR){const v=use[k]||0;if(v<4)issues.push({k:'low',m:k,v,sev:v<1?2:1});else if(v<goal*.7)issues.push({k:'low',m:k,v,sev:0})}
+ const push=sum(use,PUSH),pull=sum(use,PULL),legs=sum(use,LEGS),upper=push+pull;
+ if(push>=6&&pull<push*.67)issues.push({k:'ratio',m:'pull',v:pull,o:push,sev:1});
+ if(pull>=6&&push<pull*.67)issues.push({k:'ratio',m:'push',v:push,o:pull,sev:1});
+ if(upper>=10&&legs<upper*.4)issues.push({k:'legs',v:legs,o:upper,sev:2});
+ if((use.quads||0)>=6&&(use.hams||0)<(use.quads||0)*.5)issues.push({k:'hams',v:use.hams||0,o:use.quads,sev:1});
+ issues.sort((a,b)=>b.sev-a.sev);return {use,P,L,src,goal,push,pull,legs,issues}}
+function pickEx(m,skip){const p=prefs(),inR=new Set(routines().flatMap(r=>r.items.map(i=>i.ex))),big=['chest','lats','upperback','quads','hams','glutes'].includes(m);
+ const c=allEx().filter(x=>x.k!=='st'&&x.p.includes(m)&&!p.skipEq.includes(x.eq)&&!inR.has(x.id)&&!skip?.has(x.id));
+ const score=x=>(VID[x.id]?4:0)+(YT?.[x.id]?3:0)+(x.mech==='compound'?(big?3:0):(big?0:2))+(x.lvl==='beginner'?1:0)+(['barbell','dumbbell','machine','cable'].includes(x.eq)?1:0);
+ return c.sort((a,b)=>score(b)-score(a))[0]||null}
+function routineFor(m){const rs=routines();if(!rs.length)return null;const grp=PUSH.includes(m)?PUSH:PULL.includes(m)?PULL:LEGS.includes(m)?LEGS:['abs','obliques','lowerback'];
+ return rs.map(r=>({r,n:sum(setsOf([r]),grp)})).sort((a,b)=>b.n-a.n)[0].r}
+function balanceAdvice(b){const out=[],used=new Set();if(!b)return out;
+ for(const i of b.issues.slice(0,5)){
+  if(i.k==='legs'){const pr=PROGRAMS.find(p=>p.id==='ul');out.push({title:'Legs are getting less than half of your upper-body work',body:`${num(i.v,0)} leg sets a week against ${num(i.o,0)} for the upper body. Add a leg day: the Legs routine from Push / Pull / Legs, or switch to ${pr?pr.name:'Upper / Lower'}.`,a:'addday',v:'ppl|Legs',btn:'Add a Legs day'});continue}
+  if(i.k==='hams'){const x=pickEx('hams',used);if(x){used.add(x.id);const r=routineFor('hams');out.push({title:'Hamstrings lag behind quads',body:`${num(i.v,0)} hamstring sets against ${num(i.o,0)} for quads. Knees stay healthier near 1:1. Add ${x.name} to ${r?r.name:'a leg day'}.`,a:'baladd',v:x.id+'|'+(r?.id||''),btn:'Add it',ex:x.id})}continue}
+  if(i.k==='ratio'){const m=i.m==='pull'?'lats':'chest',x=pickEx(m,used);if(x){used.add(x.id);const r=routineFor(m);out.push({title:i.m==='pull'?'More pushing than pulling':'More pulling than pushing',body:`${num(i.v,0)} ${i.m} sets against ${num(i.o,0)} ${i.m==='pull'?'push':'pull'}. Shoulders stay balanced near 1:1. Add ${x.name} to ${r?r.name:'your routine'}.`,a:'baladd',v:x.id+'|'+(r?.id||''),btn:'Add it',ex:x.id})}continue}
+  const x=pickEx(i.m,used);if(!x)continue;used.add(x.id);const r=routineFor(i.m);
+  out.push({title:`${MUSCLES[i.m]}: ${i.v<1?'nothing':num(i.v,0)+' sets'} a week`,body:`${i.v<4?'Under 4 sets a week is below the dose that grows muscle in the research.':`Under your ${b.goal}-set goal.`} Add ${x.name}${r?` to ${r.name}`:''}, 3 sets of 8 to 12.`,a:'baladd',v:x.id+'|'+(r?.id||''),btn:'Add it',ex:x.id})}
+ return out}
+function balanceHTML(){const b=balance();if(!b)return '';const adv=balanceAdvice(b),rows=MAJOR.map(k=>[k,b.use[k]||0]);
+ const col=v=>v<4?'none':v<b.goal*.7?'low':v>22?'high':'ok';
+ return `<section style="margin-top:28px"><div class="row"><h2 class="grow">Balance</h2><span class="dim small">${b.src==='logged'?'last 4 weeks':'your plan'}, sets a week</span></div>
+ <div class="card" style="margin-top:14px"><div class="bal">${rows.map(([k,v])=>`<div class="${col(v)}"><span>${MUSCLES[k]}</span><i><b style="width:${Math.min(100,v/24*100)}%"></b></i><em>${num(v,0)}</em></div>`).join('')}</div>
+ <div class="tiles" style="margin-top:14px"><div><b>${num(b.push,0)}<small class="dim"> / ${num(b.pull,0)}</small></b><span>push / pull sets</span></div><div><b>${num(b.legs,0)}<small class="dim"> / ${num(b.push+b.pull,0)}</small></b><span>legs / upper sets</span></div></div>
+ <p class="small dim" style="margin-top:12px">Research: growth starts at about 4 direct sets a muscle a week, 10 to 20 is the productive band, and more than that adds little. Push and pull near 1:1, hamstrings near quads.</p>
+ ${adv.length?`<h3 style="margin-top:14px">Fix it</h3><div>${adv.map(o=>`<div class="xr" style="display:block"><div class="row" style="gap:10px"><span class="grow"><h3>${esc(o.title)}</h3><span class="dim small">${esc(o.body)}</span></span></div><div class="row" style="gap:8px;margin-top:8px">${o.ex?`<button class="text" style="min-height:36px" data-a="openex" data-v="${esc(o.ex)}">See it</button>`:''}<button class="main" style="min-height:40px;padding:0 16px;margin-left:auto" data-a="${o.a}" data-v="${esc(o.v)}">${esc(o.btn)}</button></div></div>`).join('')}</div>`:`<p class="small" style="margin-top:12px;color:var(--act)">Nothing out of balance. Every big muscle gets a working dose.</p>`}</div></section>`}
+
+/* ---------- routine checks: sets per exercise, junk volume, duplicates ---------- */
+function routineAdvice(b){const out=[],rs=routines(),goal=prefs().goal;
+ for(const r of rs){const n=r.items.reduce((a,i)=>a+i.n,0);
+  for(const i of r.items){const x=ex(i.ex);if(i.n<2)out.push({title:`${x.name}: only ${i.n} set`,body:`One set keeps strength but barely grows muscle. Three sets is the sweet spot for ${r.name}.`,a:'balsets',v:i.ex+'|'+r.id+'|3',btn:'Make it 3 sets',ex:i.ex,sev:1});
+   else if(i.n>5)out.push({title:`${x.name}: ${i.n} sets in one session`,body:`Past 4 or 5 sets of one exercise the extra sets are mostly fatigue. Cut it to 4 in ${r.name} and use the time on a second movement.`,a:'balsets',v:i.ex+'|'+r.id+'|4',btn:'Make it 4 sets',ex:i.ex,sev:1})}
+  if(n>26){const iso=[...r.items].reverse().find(i=>ex(i.ex).mech!=='compound')||r.items[r.items.length-1];const x=ex(iso.ex);out.push({title:`${r.name} is long: ${n} working sets`,body:`Sessions past about 25 hard sets run over 75 minutes and quality drops. Drop ${x.name} or move it to another day.`,a:'baldrop',v:iso.ex+'|'+r.id,btn:'Drop it',ex:iso.ex,sev:1})}
+  const seen={};for(const i of r.items){const k=ex(i.ex).p.slice().sort().join()+'|'+ex(i.ex).mech;(seen[k]??=[]).push(i)}
+  for(const l of Object.values(seen))if(l.length>=3){const i=l[l.length-1],x=ex(i.ex);out.push({title:`${x.name} is not needed in ${r.name}`,body:`${l.length} exercises in this session hit the same muscles the same way (${l.slice(0,-1).map(j=>ex(j.ex).name).join(', ')}). Drop it and put the sets into those.`,a:'baldrop',v:i.ex+'|'+r.id,btn:'Drop it',ex:i.ex,sev:1})}}
+ if(b)for(const m of MAJOR){const v=b.use[m]||0;if(v>24){const cand=rs.flatMap(r=>r.items.filter(i=>ex(i.ex).p.includes(m)&&ex(i.ex).mech!=='compound').map(i=>({i,r}))).pop();if(cand)out.push({title:`${MUSCLES[m]}: ${num(v,0)} sets a week is more than you can use`,body:`Growth flattens past about 20 sets a muscle a week. Drop ${ex(cand.i.ex).name} from ${cand.r.name}, or cut it to 2 sets, and recover better.`,a:'baldrop',v:cand.i.ex+'|'+cand.r.id,btn:'Drop it',ex:cand.i.ex,sev:0})}}
+ return out}
+const balanceAdvice0=balanceAdvice;balanceAdvice=function(b){return [...balanceAdvice0(b),...routineAdvice(b)]};
+function plannedToday(){const s=sched();if(!s.days.length)return null;const di=dayIdx(Date.now());if(works().some(x=>+midnight(x.start)===+midnight(Date.now())))return null;
+ if(s.days.includes(di))return plannedRoutine(di);const n=nextPlanned();return n?.r||null}
+Object.assign(A,{
+ balsets:d=>{const [x,rid,n]=d.v.split('|');const r=routines().find(r=>r.id===rid);if(!r)return;put('routines/'+r.id,{...r,items:r.items.map(i=>i.ex===x?{...i,n:+n}:i)});note(ex(x).name+': now '+n+' sets.');draw()},
+ baldrop:d=>{const [x,rid]=d.v.split('|');const r=routines().find(r=>r.id===rid);if(!r)return;put('routines/'+r.id,{...r,items:r.items.filter(i=>i.ex!==x)});note(ex(x).name+' removed from '+r.name+'.');draw()}
+});
+
+/* ---------- coach: progression and balance feed the cards ---------- */
+const coach0=coach;
+coach=function(){const old=coach0().filter(o=>o.k!=='up'&&o.k!=='stuck'),out=[];
+ const c=catchUp();if(c)out.push({k:'missed',title:c.title,body:c.body});
+ const seen=new Set();for(const r of routines())for(const i of r.items){if(seen.has(i.ex))continue;seen.add(i.ex);const o=nextFor(i.ex,i.r,top(i));if(!o||Date.now()-o.last>3*WEEK)continue;const x=ex(i.ex);
+  if(o.k==='up')out.push({k:'up',ex:i.ex,title:`Go heavier on ${x.name}`,body:`${o.why}`});
+  else if(o.k==='deload'||o.k==='push')out.push({k:'stuck',ex:i.ex,title:`${x.name} has stalled`,body:o.why})}
+ const b=balance();if(b)for(const a of balanceAdvice(b).slice(0,2))out.push({k:'balance',title:a.title,body:a.body,ex:a.ex,bal:true});
+ const order={missed:0,up:1,stuck:2,balance:3,switch:4,volume:5,rest:6,pr:7};return [...out,...old].sort((a,b)=>(order[a.k]??9)-(order[b.k]??9))};
+COACH_ICON.missed='today';COACH_ICON.balance='spark';
+
+/* ---------- notifications ---------- */
+let swr=null,restJob=null;
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(r=>{swr=r}).catch(()=>{});navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.kind==='open'&&d.url){const h=new URL(d.url).hash.slice(1);if(S[h])go(h)}})}
+const b64u=s=>{const b=atob((s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+const canPush=()=>'Notification' in window&&'PushManager' in window&&'serviceWorker' in navigator;
+const pushOn=()=>canPush()&&Notification.permission==='granted'&&!!prefs().pushOn;
+async function pushCall(action,body){try{const {data,error}=await SB.sb.functions.invoke('push',{body:{action,...body}});if(error)throw error;return data}catch(e){console.warn('push',action,e?.message||e);return null}}
+async function saveSub(sub){const s=sched();await SB.sb.from('push_subs').upsert({uid:SB.me().id,endpoint:sub.endpoint,sub:sub.toJSON(),prefs:s.notify,tz:tzName()},{onConflict:'endpoint'})}
+async function enablePush(){if(!canPush())return note('Notifications are not available in this browser.');
+ if(isIOS&&!standalone())return note('Add the app to your Home Screen first, then turn this on from there.');
+ const p=await Notification.requestPermission();if(p!=='granted')return note('Notifications are blocked. Allow them for this app in your phone settings.');
+ const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUB)});
+ try{await saveSub(sub)}catch(e){return note('Could not save the subscription. Check your connection.')}
+ savePrefs({pushOn:true});note('Notifications are on.');pushCall('test',{});if(dlg.open)A.notify()}
+async function syncSub(){if(!pushOn())return;try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub)await saveSub(sub)}catch{}}
+async function disablePush(){try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){await SB.sb.from('push_subs').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe()}}catch{}savePrefs({pushOn:false});note('Notifications are off.');if(dlg.open)A.notify()}
+function notifySheet(){const s=sched(),on=pushOn(),perm=canPush()?Notification.permission:'none',inst=standalone();
+ const tog=(k,t,d)=>`<label class="row" style="gap:12px"><span class="grow"><b>${t}</b><span class="dim small" style="display:block">${d}</span></span><input type="checkbox" data-n="${k}" ${s.notify[k]!==false?'checked':''} style="width:28px;height:28px;min-height:0;accent-color:var(--act)"></label>`;
+ sheet('Notifications',`<div class="stack">${isIOS&&!inst?`<div class="card soft" style="padding:14px"><h3>First, add the app to your Home Screen</h3><ol class="steps" style="margin-top:6px"><li><span>Tap the Share button in Safari (the square with an arrow).</span></li><li><span>Scroll and tap <b>Add to Home Screen</b>, then <b>Add</b>.</span></li><li><span>Open Gym log from the icon and come back here to turn notifications on.</span></li></ol><p class="small dim" style="margin-top:8px">iPhones only allow notifications for web apps opened from the Home Screen.</p></div>`:''}
+ <div class="row" style="gap:12px"><span class="grow"><b>Push notifications</b><span class="dim small" style="display:block">${on?'On for this phone':perm==='denied'?'Blocked in your phone settings':'Off'}</span></span>${on?'<button data-a="pushoff">Turn off</button>':`<button class="main" data-a="pushon" ${isIOS&&!inst?'disabled':''}>Turn on</button>`}</div>
+ ${tog('rest','Rest timer','When your rest is over, even with the phone locked.')}${tog('chat','Crew chat','A new message from the crew.')}${tog('remind','Gym days','A nudge on your gym days if you have not trained, and a catch-up plan the morning after a miss.')}
+ ${on?'<button data-a="pushtest">Send me a test</button>':''}<p class="small dim">Set your gym days and reminder time under Gym days on the Today screen.</p></div>`)}
+function restPush(secs){if(!pushOn()||sched().notify.rest===false||!active)return;const x=active.items[sel[0]]?ex(active.items[sel[0]].ex):null;const id=uid();restJob=id;pushCall('rest',{id,secs,title:'Rest over',body:x?`Back to ${x.name}.`:'Next set.'})}
+const startRest0=startRest;startRest=function(set,secs){startRest0(set,secs);restPush(secs)};
+const stopRest0=stopRest;stopRest=function(){const t=timer;stopRest0();if(restJob&&t&&t.end>Date.now()+3000){pushCall('cancel',{id:restJob})}restJob=null};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&navigator.clearAppBadge&&tab==='chat')navigator.clearAppBadge().catch(()=>{})});
+/* chat: tell the crew, badge the icon */
+const send0=SB.chat.send;SB.chat.send=async(id,t)=>{const r=await send0(id,t);if(sched().notify.chat!==false)pushCall('chat',{text:t});return r};
+let seenChat=ls.get('seenChat',0);
+function badge(){const n=(chatList||[]).filter(m=>m.at>seenChat&&m.u!==myUid).length,b=document.querySelector('#nav button[data-v=chat]');
+ if(tab==='chat'&&chatList?.length){seenChat=Math.max(seenChat,...chatList.map(m=>m.at));ls.set('seenChat',seenChat)}
+ const k=tab==='chat'?0:n;if(b){let d=b.querySelector('.dot');if(k){if(!d){d=document.createElement('i');d.className='dot';b.appendChild(d)}d.textContent=k>9?'9+':k}else d?.remove()}
+ if(navigator.setAppBadge){(k?navigator.setAppBadge(k):navigator.clearAppBadge()).catch(()=>{})}}
+
+/* ---------- install card ---------- */
+let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(tab==='today')draw()});
+function installCard(){if(standalone()||prefs().instAck)return '';if(!isIOS&&!bip)return '';
+ return `<div class="card soft" style="margin-top:16px;padding:14px"><div class="row" style="gap:12px"><img src="icon-192.png" alt="" width="44" height="44" style="border-radius:12px"><span class="grow"><h3>Get the app on your Home Screen</h3><span class="dim small">${isIOS?'Tap Share, then Add to Home Screen. Opens full screen, works offline and can send notifications.':'Installs like an app: full screen, offline, notifications.'}</span></span></div><div class="row" style="gap:8px;margin-top:10px">${bip?'<button class="main" style="min-height:40px" data-a="install">Install</button>':''}<button class="text" style="min-height:36px;margin-left:auto" data-a="instok">Not now</button></div></div>`}
+
+/* ---------- screens: hook into Today, Progress, Settings, exercise page ---------- */
+const today0=S.today;S.today=()=>{let h=today0();h=h.replace(/<div class="wk"[\s\S]*?<\/div>/,m=>wkMark(m));
+ const s=sched(),dayBtn=`<button data-a="days">${s.days.length?s.days.length+' gym days':'Set gym days'}</button>`,extra=catchCard()+installCard();
+ const re=/<div class="plan"><span>([\s\S]*?)<\/span>(<button[\s\S]*?<\/button>)<\/div>/;
+ if(re.test(h))h=h.replace(re,(m,l,b)=>`<div class="plan"><span>${l}</span><span class="row" style="gap:14px">${dayBtn}${b}</span></div>${extra}`);
+ else h=h.replace(/(<div class="wk"[\s\S]*?<\/div>)/,`$1<div class="plan"><span>${DAYS[dayIdx(Date.now())]}</span>${dayBtn}</div>${extra}`);
+ return h};
+const prog0=S.progress;S.progress=()=>prog0()+balanceHTML();
+const exBody0=exBody;exBody=function(x,inSheet){let h=exBody0(x,inSheet);if(exTab==='about'&&x.k!=='st'){const c=progCard(x);if(c){const i=h.indexOf('<h3 style="margin-top:18px">How to do it</h3>');h=i>=0?h.slice(0,i)+c+h.slice(i):h+c}}return h};
+const settings0=A.settings;A.settings=()=>{settings0();const st=dlg.querySelector('.stack');if(st)st.insertAdjacentHTML('afterbegin',`<div class="pair"><button data-a="notify">Notifications</button><button data-a="days">Gym days</button></div>`)};
+const review0=review;review=function(){review0();const st=dlg.querySelector('.stack');if(st)st.insertAdjacentHTML('beforeend','<button data-a="progression">Every lift: what to lift next</button>')};
+const draw0=draw;draw=function(){draw0();badge()};
+Object.assign(A,{
+ days:()=>daysSheet(),
+ dayt:(d,b)=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));const days=[...dlg.querySelectorAll('#dayrow button')].filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>+x.dataset.v);const s=sched();const plan={};dlg.querySelectorAll('#dayplan select').forEach(x=>{if(x.value)plan[x.dataset.day]=x.value});dlg.querySelector('#dayplan').innerHTML=dayPlanHTML({...s,days,plan:{...s.plan,...plan}},routines())},
+ savedays:()=>{const days=[...dlg.querySelectorAll('#dayrow button')].filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>+x.dataset.v).sort((a,b)=>a-b),plan={};dlg.querySelectorAll('#dayplan select').forEach(x=>{if(x.value)plan[x.dataset.day]=x.value});
+  savePrefs({days,plan,remindAt:dlg.querySelector('#remat').value,tz:tzName()});dlg.close();syncSub();note(days.length?`${days.length} gym days a week. Reminders at ${prefs().remindAt}.`:'No gym days set.');draw()},
+ missok:()=>{savePrefs({missAck:Date.now()});draw()},
+ short:d=>{const r=routines().find(r=>r.id===d.v);if(!r)return;savePrefs({missAck:Date.now()});start(r.name+' (short)',r.id,shortItems(r))},
+ comeback:d=>{const r=routines().find(r=>r.id===d.v);savePrefs({missAck:Date.now(),light:monday(Date.now())});if(r)start(r.name,r.id,fromRoutine(r));else draw()},
+ progression:()=>liftSheet(),
+ notify:()=>notifySheet(), pushon:()=>enablePush(), pushoff:()=>disablePush(), pushtest:()=>{pushCall('test',{});note('Sent. It should arrive in a moment.')},
+ install:async()=>{if(!bip)return;bip.prompt();try{await bip.userChoice}catch{}bip=null;draw()}, instok:()=>{savePrefs({instAck:true});draw()},
+ baladd:d=>{const [x,rid]=d.v.split('|');const r=routines().find(r=>r.id===rid)||routines()[0];if(!r)return note('Make a routine first.');if(r.items.some(i=>i.ex===x))return note('Already in '+r.name+'.');put('routines/'+r.id,{...r,items:[...r.items,{ex:x,n:3,r:8,hi:12}]});note(ex(x).name+' added to '+r.name+'.');draw()},
+ addday:d=>{const [pid,name]=d.v.split('|');const p=PROGRAMS.find(p=>p.id===pid),rd=p?.rounds.find(r=>r[0]===name);if(!rd)return;const o=Math.max(0,...routines().map(r=>r.order));const r={id:uid(),name:rd[0],order:o+1,items:rd[1].map(([ex,n,r,hi])=>({ex,n,r,hi}))};put('routines/'+r.id,r);note(r.name+' added to your routines.');go('routines')}
+});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset?.n){const s=sched();savePrefs({notify:{...s.notify,[t.dataset.n]:t.checked}});syncSub()}});
+setTimeout(syncSub,4000);
+
 }
