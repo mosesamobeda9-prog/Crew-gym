@@ -1,5 +1,5 @@
 /* Crew gym log service worker: offline shell, cached media, push notifications. */
-const V='v12-1';
+const V='v12-2';
 const SHELL=['./','index.html','app.js','lib.js','sb.js','supabase.js','exercises.json','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open('shell-'+V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('shell-')&&k!=='shell-'+V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

@@ -307,6 +307,19 @@ h3,.xr h3,label{font-size:16px}h2{font-size:22px}h1,.greet{font-size:36px}
 body[data-tab=today]{background-image:radial-gradient(70% 36% at 50% 0%,#e3ff2e1f,#0000 70%);background-repeat:no-repeat}
 body[data-tab=session] main{background-image:radial-gradient(60% 30% at 50% 100%,#e3ff2e14,#0000 70%)}
 #sync{z-index:3}
+/* v12.1: glass everywhere */
+body::before{content:'';position:fixed;inset:-10%;z-index:-1;pointer-events:none;background:radial-gradient(34% 26% at 14% 8%,#e3ff2e30,#0000 62%),radial-gradient(38% 30% at 88% 38%,#2f6dff36,#0000 62%),radial-gradient(42% 28% at 50% 96%,#e3ff2e1c,#0000 62%)}
+:root{--glass:#ffffff0f;--glassb:#ffffff1f;--glassh:inset 0 1px 0 #ffffff1f}
+.card,.deep,.act,.pcard,.xr.card,.hero.photo.glass,.card.miss,.card.coach,.card.soft{background:var(--glass);backdrop-filter:blur(28px) saturate(1.5);-webkit-backdrop-filter:blur(28px) saturate(1.5);border:1px solid var(--glassb);box-shadow:var(--glassh),0 20px 50px -30px #000}
+.tiles div,.chips span,.meta span,.pills button,.strip button,.seg,button:not(.main):not(.text):not(.ico):not([data-a=tab]):not(.xr),input,select,textarea{background:#ffffff12;border:1px solid #ffffff1a;box-shadow:var(--glassh)}
+.tiles div{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+nav,.compose,.dock,dialog{background:#0b0b0bbd;backdrop-filter:blur(30px) saturate(1.6);-webkit-backdrop-filter:blur(30px) saturate(1.6);border-top:1px solid #ffffff14}
+dialog{border:1px solid #ffffff1f;box-shadow:0 -20px 60px -20px #000}
+dialog::backdrop{background:#00000080;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.dock{border:1px solid #ffffff1f;box-shadow:0 20px 50px -10px #000}
+.live-top{background:#000000a6;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.tophero .wk span{background:#ffffff14;border:1px solid #ffffff1f}
+button.main{box-shadow:0 0 40px -10px #e3ff2e99,inset 0 1px 0 #ffffff80}
 </style></head><body>
 <div id="sync" role="status" hidden></div>
 <main id="view"><h1 class="top">Gym log</h1><p class="dim">Opening your log…</p></main>
