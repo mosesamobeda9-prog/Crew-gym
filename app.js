@@ -820,7 +820,13 @@ const prog0=S.progress;S.progress=()=>prog0()+balanceHTML();
 const exBody0=exBody;exBody=function(x,inSheet){let h=exBody0(x,inSheet);if(exTab==='about'&&x.k!=='st'){const c=progCard(x);if(c){const i=h.indexOf('<h3 style="margin-top:18px">How to do it</h3>');h=i>=0?h.slice(0,i)+c+h.slice(i):h+c}}return h};
 const settings0=A.settings;A.settings=()=>{settings0();const st=dlg.querySelector('.stack');if(st)st.insertAdjacentHTML('afterbegin',`<div class="pair"><button data-a="notify">Notifications</button><button data-a="days">Gym days</button></div>`)};
 const review0=review;review=function(){review0();const st=dlg.querySelector('.stack');if(st)st.insertAdjacentHTML('beforeend','<button data-a="progression">Every lift: what to lift next</button>')};
-const draw0=draw;draw=function(){draw0();badge()};
+function polishToday(){document.body.dataset.tab=tab;if(tab!=='today')return;const hero=view.querySelector('.hero.photo'),ban=hero?.querySelector('.ban');if(!ban||view.querySelector('.tophero'))return;
+ const top=view.querySelector('.row.top'),wk=view.querySelector('.wk'),plan=view.querySelector('.plan'),cap=ban.querySelector('.cap');
+ const th=document.createElement('div');th.className='tophero';const bg=document.createElement('div');bg.className='bg';bg.appendChild(ban);
+ const o1=document.createElement('div');o1.className='ov';if(top)o1.appendChild(top);if(wk)o1.appendChild(wk);
+ const o2=document.createElement('div');o2.className='ov bot';if(cap)o2.appendChild(cap);if(plan)o2.appendChild(plan);
+ th.append(bg,o1,o2);view.prepend(th);hero.classList.add('glass');const sec=hero.closest('section')||hero;th.after(sec)}
+const draw0=draw;draw=function(){draw0();polishToday();badge()};
 Object.assign(A,{
  days:()=>daysSheet(),
  dayt:(d,b)=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));const days=[...dlg.querySelectorAll('#dayrow button')].filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>+x.dataset.v);const s=sched();const plan={};dlg.querySelectorAll('#dayplan select').forEach(x=>{if(x.value)plan[x.dataset.day]=x.value});dlg.querySelector('#dayplan').innerHTML=dayPlanHTML({...s,days,plan:{...s.plan,...plan}},routines())},

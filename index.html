@@ -286,6 +286,27 @@ a.btn.main{background:var(--act);color:#000;text-transform:uppercase;font-weight
 #nav .dot{position:absolute;top:4px;right:calc(50% - 22px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--act);color:#000;font-size:11px;font-weight:800;display:grid;place-items:center;font-style:normal}
 .plan .row button{min-height:0;padding:0;background:none;color:var(--act);font-size:13px;letter-spacing:.08em;text-transform:uppercase;font-weight:700}
 @media (display-mode: standalone){body{padding-top:env(safe-area-inset-top)}}
+/* v12: one number first, 8-point grid, four type sizes, full-bleed hero, layered glass, ambient light */
+.small,.eyebrow,.meta span,.chips span,.cred,.tag,.plan,.plan button,.plan .row button,.bal div{font-size:13px}
+h3,.xr h3,label{font-size:16px}h2{font-size:22px}h1,.greet{font-size:36px}
+.card{padding:16px;border-radius:24px}.tiles{gap:8px}.tiles div{padding:16px;border-radius:16px}section{margin-top:24px}.xr{padding:12px 0}.pair,.duo{gap:8px}
+.tophero{position:relative;margin:0 -16px;min-height:min(64vh,600px);display:flex;flex-direction:column;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top,0px)) 16px 120px;isolation:isolate}
+.tophero .bg{position:absolute;inset:0;z-index:-1;overflow:hidden;background:#111}
+.tophero .ban{position:absolute;inset:0;margin:0;aspect-ratio:auto;border-radius:0}
+.tophero .ban::after{background:linear-gradient(180deg,#000d 0%,#0004 28%,#0000 46%,#0009 70%,#000c 100%)}
+.tophero .ov{position:relative;z-index:1}
+.tophero .row.top{padding-top:8px}
+.tophero .greet{text-shadow:0 1px 3px #0009}
+.tophero .wk span{background:#00000080;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.tophero .cap{position:static;text-shadow:0 1px 3px #0008}
+.tophero .cap .huge{font-size:clamp(40px,12vw,56px);line-height:.95}
+.tophero .plan{margin-top:16px}
+.hero.photo.glass{margin-top:-104px;position:relative;z-index:2;background:#121212b8;backdrop-filter:blur(28px) saturate(1.4);-webkit-backdrop-filter:blur(28px) saturate(1.4);border:1px solid #ffffff1a;box-shadow:0 24px 60px -24px #000}
+.hero.photo.glass .main{box-shadow:0 0 48px -8px #e3ff2e99}
+.card.miss,.card.coach,.deep,.card.soft{background:#121212d9;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid #ffffff12}
+body[data-tab=today]{background-image:radial-gradient(70% 36% at 50% 0%,#e3ff2e1f,#0000 70%);background-repeat:no-repeat}
+body[data-tab=session] main{background-image:radial-gradient(60% 30% at 50% 100%,#e3ff2e14,#0000 70%)}
+#sync{z-index:3}
 </style></head><body>
 <div id="sync" role="status" hidden></div>
 <main id="view"><h1 class="top">Gym log</h1><p class="dim">Opening your log…</p></main>
