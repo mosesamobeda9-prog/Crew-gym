@@ -206,7 +206,7 @@ dialog{border-radius:34px 34px 0 0}
 .exhero .bar{position:absolute;inset:0 0 auto 0;padding:14px 16px;display:flex;align-items:center;gap:10px;z-index:2}.exhero .bar .ico{background:#ffffffd9;color:#0b1a3c;backdrop-filter:blur(10px)}
 .exhero .cap{position:absolute;inset:auto 16px 16px;z-index:2;color:#fff;text-shadow:0 1px 3px #0008}.exhero .cap h1{font-size:30px;line-height:1.05}.exhero .cap .meta span{background:#ffffff26;color:#fff;backdrop-filter:blur(8px)}
 .exhero .main{position:absolute;right:16px;top:14px;z-index:2}
-@media(prefers-reduced-motion:reduce){.vid video{display:none}.vid .pv{display:none}}
+@media(prefers-reduced-motion:reduce){.vid:not(.live) video{display:none}}
 .plist{text-align:left;font-weight:400;display:block;padding:18px;color:inherit}.plist .ban{aspect-ratio:5/2}
 /* v9: Ladder-style. Black, white, one volt accent, wide heavy uppercase display type, video first. */
 :root{color-scheme:dark;--bg:#000;--card:#0f0f0f;--soft:#1a1a1a;--up:#232323;--line:#232323;--ink:#fff;--dim:#9a9a9a;--act:#e3ff2e;--tile:#0f0f0f;--deep:#0f0f0f;--blue:#e3ff2e;--tint:#2b2e12;--ok:#e3ff2e;--okbg:#2b2e12;--hot:#ff4a4a;--rest:#2e2e2e;--gold:#e3ff2e;--edge:#ffffff14;--sh:0 0 0 1px #ffffff12;--grad:#e3ff2e;--glow:none;--disp:Archivo,Inter,system-ui,sans-serif}
@@ -324,6 +324,13 @@ button.main{box-shadow:0 0 40px -10px #e3ff2e99,inset 0 1px 0 #ffffff80}
 .wk span{font-size:13px}
 .plan .row button,.plan button{min-height:44px;padding:12px 0;margin:-12px 0;background:none!important;border:0!important;box-shadow:none!important}
 button.text.tap{min-height:0;padding:12px 0;margin:-12px 0;display:inline;vertical-align:baseline}
+/* v12.3 video */
+.vid.wait .pv{display:grid;opacity:1}
+.ytfail{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:12px;background:#111 center/cover no-repeat;color:#fff;text-decoration:none;padding:16px;text-align:center}
+.ytfail::before{content:'';position:absolute;inset:0;background:#0008}
+.ytfail .pv.big{position:relative;width:56px;height:56px;right:auto;bottom:auto;opacity:1;background:#fff;color:#000}
+.ytfail .pv.big svg.i{width:22px;height:22px}
+.ytfail .lbl{position:relative;font-size:13px;font-weight:600;max-width:260px}
 </style></head><body>
 <div id="sync" role="status" hidden></div>
 <main id="view"><h1 class="top">Gym log</h1><p class="dim">Opening your log…</p></main>

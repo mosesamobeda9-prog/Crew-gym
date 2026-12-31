@@ -405,7 +405,13 @@ let libQ='',libM='',libE='',libK='s',libN=60,libG='',exId=null,exTab='about',coo
 const cap1=s=>s?s[0].toUpperCase()+s.slice(1):'';
 const META=x=>[EQUIP[x.eq],x.k==='st'?'Stretch':x.mech==='compound'?'Compound':x.mech==='isolation'?'Isolation':'',x.k==='st'?'':cap1(x.force),cap1(x.lvl)].filter(Boolean);
 const ytq=x=>`https://www.youtube.com/results?search_query=${encodeURIComponent('how to do '+x.name+(x.k==='st'?' stretch':' proper form'))}`;
-const yt=x=>YT[x.id]?`<div class="ytwrap"><iframe class="yt" src="https://www.youtube-nocookie.com/embed/${esc(YT[x.id][0])}?rel=0&playsinline=1" title="How to do ${esc(x.name)}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div><p class="small dim" style="margin-top:8px">Coaching video by ${esc(YT[x.id][1])} on YouTube. <a href="${ytq(x)}" target="_blank" rel="noopener">More videos</a></p>`:`<a class="btn" style="display:flex;gap:8px;justify-content:center" target="_blank" rel="noopener" href="${ytq(x)}">${ico('video')}Watch how-to videos</a>`;
+const ytLink=id=>`https://www.youtube.com/watch?v=${esc(id)}`;
+const yt=x=>YTV[x.id]?`<div class="ytwrap" data-yt="${esc(YTV[x.id][0])}" data-name="${esc(x.name)}"><iframe class="yt" src="https://www.youtube-nocookie.com/embed/${esc(YTV[x.id][0])}?rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" title="How to do ${esc(x.name)}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div><p class="small dim" style="margin-top:8px">Coaching video by ${esc(YTV[x.id][1])} on YouTube. <a href="${ytLink(YTV[x.id][0])}" target="_blank" rel="noopener">Open in YouTube</a> · <a href="${ytq(x)}" target="_blank" rel="noopener">More videos</a></p>`:`<a class="btn" style="display:flex;gap:8px;justify-content:center" target="_blank" rel="noopener" href="${ytq(x)}">${ico('video')}Watch how-to videos</a>`;
+/* if YouTube refuses to play inside the app (no referrer in a Home Screen app, embedding off, region block), swap the player for a card that opens the YouTube app */
+const ytFail=w=>{if(!w.isConnected||w.dataset.failed)return;w.dataset.failed=1;const id=w.dataset.yt;w.innerHTML=`<a class="ytfail" href="${ytLink(id)}" target="_blank" rel="noopener" style="background-image:url(https://i.ytimg.com/vi/${esc(id)}/hqdefault.jpg)"><span class="pv big">${ico('play')}</span><span class="lbl">This one only plays in the YouTube app. Tap to open it.</span></a>`};
+let ytApi=null;const ytReady=()=>ytApi??=new Promise(res=>{if(window.YT?.Player)return res();const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{prev?.();res()};const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>res();document.head.appendChild(s)});
+function mountYt(w){if(w.dataset.on)return;w.dataset.on=1;const f=w.querySelector('iframe');if(!f)return;ytReady().then(()=>{if(!window.YT?.Player||!w.isConnected)return;try{new YT.Player(f,{events:{onError:()=>ytFail(w)}})}catch{}})}
+new MutationObserver(()=>$$('.ytwrap:not([data-on])').forEach(mountYt)).observe(document.body,{childList:true,subtree:true});
 const coolFor1=k=>(COOL[k]||[]).map(id=>LIB[id]).filter(Boolean);
 /* the stretches for a workout: one or two for each of the muscles it worked most */
 function coolList(w){const ms=muscleSets(w.items,ex),keys=Object.entries(ms).filter(([,n])=>n>=1).sort((a,b)=>b[1]-a[1]).map(([k])=>k),out=[],used=new Set();
@@ -497,13 +503,17 @@ function whoForm(p){sheet(p?'Edit '+p.name:'New person',`<div class="stack"><lab
 
 /* ---------- videos: real clips, packed per muscle group, played from a blob so iPhone seeks work ---------- */
 const packs={};
-const packURL=g=>packs[g]??=fetch(SB.MEDIA+'vid/'+g+'.mp4').then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(b)).catch(()=>{delete packs[g];return null});
+const packURL=g=>Promise.resolve(SB.MEDIA+'vid/'+g+'.mp4');
 const vcap=x=>VID[x.id]?`<p class="cred">Video: ${esc(VBY[x.id]||'wger')} via <a href="https://wger.de" target="_blank" rel="noopener">wger.de</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>`:'';
 const vid=(x,cls='',big=false)=>{const v=VID[x.id];if(!v)return pic(x,cls,big);
  return `<span class="ph vid ${cls}" data-g="${v[0]}" data-s="${v[1]}" data-e="${v[2]}">${x.img?`<img alt="" src="${SB.MEDIA}img/${esc(x.id)}.jpg">`:''}<video playsinline muted preload="none" aria-label="${esc(x.name)} demonstration"></video><i class="pv">${ico('play')}</i></span>`};
-function mountVid(el){if(el.dataset.on)return;el.dataset.on=1;const v=el.querySelector('video'),s=+el.dataset.s,e=+el.dataset.e;
- packURL(el.dataset.g).then(u=>{if(!u||!el.isConnected)return;v.src=u+'#t='+s+','+e;v.addEventListener('loadedmetadata',()=>{v.currentTime=s;v.play().then(()=>el.classList.add('live')).catch(()=>{})},{once:true});
-  v.addEventListener('timeupdate',()=>{if(v.currentTime>=e-.05||v.currentTime<s-.5)v.currentTime=s});v.addEventListener('pause',()=>{if(el.isConnected&&!v.ended&&document.visibilityState==='visible')v.play().catch(()=>{})});v.addEventListener('ended',()=>{v.currentTime=s;v.play().catch(()=>{})});v.load()})}
+function mountVid(el){if(el.dataset.on)return;el.dataset.on=1;const v=el.querySelector('video'),s=+el.dataset.s,e=+el.dataset.e,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const tryPlay=()=>v.play().then(()=>{el.classList.add('live');el.classList.remove('wait')}).catch(()=>{el.classList.add('wait')});
+ packURL(el.dataset.g).then(u=>{if(!u||!el.isConnected)return;v.src=u+'#t='+s+','+e;v.addEventListener('loadedmetadata',()=>{v.currentTime=s;if(!still)tryPlay();else el.classList.add('wait')},{once:true});
+  v.addEventListener('timeupdate',()=>{if(v.currentTime>=e-.05||v.currentTime<s-.5)v.currentTime=s});v.addEventListener('pause',()=>{if(el.isConnected&&!v.ended&&document.visibilityState==='visible'&&el.classList.contains('live')&&!still)v.play().catch(()=>{})});v.addEventListener('ended',()=>{v.currentTime=s;v.play().catch(()=>{})});v.addEventListener('error',()=>{el.classList.add('wait')});v.load()});
+ el._play=tryPlay}
+/* a tap anywhere is the user gesture iOS wants (Low Power Mode, Reduce Motion, data saver): start every clip that could not autoplay */
+document.addEventListener('pointerdown',e=>{const hit=e.target.closest?.('.vid');$$('.vid[data-on]').forEach(el=>{const v=el.querySelector('video');if(v&&v.paused&&(el===hit||!el.classList.contains('live')))el._play?.()})},{passive:true,capture:true});
 const vio='IntersectionObserver'in window?new IntersectionObserver(l=>l.forEach(o=>{if(o.isIntersecting)mountVid(o.target)}),{rootMargin:'120px'}):null;
 new MutationObserver(()=>$$('.vid:not([data-on])').forEach(el=>vio?vio.observe(el):mountVid(el))).observe(document.body,{childList:true,subtree:true});
 
@@ -721,7 +731,7 @@ function balance(){const P=planSets(),L=logSets(),use=L&&works().length>=4?L:P,s
  issues.sort((a,b)=>b.sev-a.sev);return {use,P,L,src,goal,push,pull,legs,issues}}
 function pickEx(m,skip){const p=prefs(),inR=new Set(routines().flatMap(r=>r.items.map(i=>i.ex))),big=['chest','lats','upperback','quads','hams','glutes'].includes(m);
  const c=allEx().filter(x=>x.k!=='st'&&x.p.includes(m)&&!p.skipEq.includes(x.eq)&&!inR.has(x.id)&&!skip?.has(x.id));
- const score=x=>(VID[x.id]?4:0)+(YT?.[x.id]?3:0)+(x.mech==='compound'?(big?3:0):(big?0:2))+(x.lvl==='beginner'?1:0)+(['barbell','dumbbell','machine','cable'].includes(x.eq)?1:0);
+ const score=x=>(VID[x.id]?4:0)+(YTV?.[x.id]?3:0)+(x.mech==='compound'?(big?3:0):(big?0:2))+(x.lvl==='beginner'?1:0)+(['barbell','dumbbell','machine','cable'].includes(x.eq)?1:0);
  return c.sort((a,b)=>score(b)-score(a))[0]||null}
 function routineFor(m){const rs=routines();if(!rs.length)return null;const grp=PUSH.includes(m)?PUSH:PULL.includes(m)?PULL:LEGS.includes(m)?LEGS:['abs','obliques','lowerback'];
  return rs.map(r=>({r,n:sum(setsOf([r]),grp)})).sort((a,b)=>b.n-a.n)[0].r}
