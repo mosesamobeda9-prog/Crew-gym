@@ -313,3 +313,73 @@ PROGRAMS.push(
 
 /* Coaching videos on YouTube, one per exercise: [video id, channel]. Picked 28 Dec 2026 by title and channel; open in YouTube. */
 const YTV={'incline-bench-press':['sh5ZsRpEZCw','All Strength Training'],squat:['VCYWKVzbZZk','HybridFitness'],deadlift:['VL5Ab0T07e4','Jeff Nippard'],'lat-pull-down':['rpkWBC1gCcE','Tim Bullici'],'leg-press':['tRV9hBDT3us','B2 Muscle Lab'],'lying-leg-curl':['-wtNnyXdWTc','Jayd Harrison'],'leg-extension':['xAUvXdHu1sI','Tim Bullici'],'calf-raise':['7ti1VEuyyBQ','KURU Footwear'],'bent-over-row':['FWJR5Ve8bnQ','Max Euceda'],'low-row':['f_r95UajQcg','REP'],'single-arm-row':['sGcKxAh1vdw','Jack L Graham'],'close-grip-curl':['oTkpQrzRVRo','B2 Muscle Lab'],'wide-grip-curl':['2LpuygMBn4Q','Andrew Kwong'],'tricep-extension':['IBGvZUzoQiQ','Fitness 19'],flys:['hZ0CGRaKwbQ','Hammer Fitness'],'decline-bench-press':['wP8KlqYCgpQ','Your House Fitness'],'arnold-press':['3VZGReJoRAM','Colossus Fitness']};
+/* v13: coaching videos for the cool-down stretches (YouTube, credited on screen) */
+Object.assign(YTV,{
+'chest-and-front-of-shoulder-stretch':['YAtrTy1C2Fs','Melissa Cormier'],'behind-head-chest-stretch':['Vm8xjOHijek','Stylecraze Fitness'],'elbows-back':['nfxl4dLGtdE','Fitway'],
+'shoulder-stretch':['BhqrrSRg1Uc','Julie Lohre'],'seated-front-deltoid':['dCDCtOWUEc4','Fitness Bug Training'],'overhead-stretch':['RY8hWUe538Y','Blind Athletes Exercise'],
+'overhead-triceps':['o71LMT6ah48','Blind Athletes Exercise'],'triceps-stretch':['Uvk1Y8O1_yM','Baptist Health'],'tricep-side-stretch':['Uvk1Y8O1_yM','Baptist Health'],
+'seated-biceps':['0EB8_f9mc7E','InvictusFitness'],'standing-biceps-stretch':['u8KplvVTrI8','Leap Fitness'],
+'kneeling-forearm-stretch':['AxqumgNBTy8','Live Lean TV'],'side-wrist-pull':['gMl9dFSOehs','Rehab My Patient'],
+'side-neck-stretch':['IjPta1mWWeg','Mobility Doc'],'chin-to-chest-stretch':['a9PaozftT-w','FueledByMuscle'],
+'upper-back-stretch':['PTZy_4J0mBA','YouTube'],'middle-back-stretch':['VWe-UmuFZtw','workout nerdy'],'upper-back-leg-grab':['zrg5BtJw1mk','Psoas Massage + Bodywork'],
+'overhead-lat':['MFCl9KQZQjs','Fitway'],'one-handed-hang':['FBBOkfyxmsk','Calixpert'],'child-s-pose':['jaCOZJPSy2g','Brett Larkin Yoga'],
+'hug-knees-to-chest':['eSvNF-r0LCE','Blind Athletes Exercise'],'knee-across-the-body':['ucxY_Nq5cbA','Blind Athletes Exercise'],'seated-spinal-twist':['ciGK6HyYqV4','Yoga 15 with Abi'],
+'one-half-locust':['2Navck6wvQQ','Yoga With Landon'],'upward-stretch':['92TzKYdAZqQ','mahalodotcom'],
+'standing-lateral-stretch':['gOlXrhOXq6E','Live Lean TV'],'side-lying-floor-stretch':['G3JP3uXBf5Y','Leap Fitness'],
+'lying-glute':['7psHL_Yn_R0','YouTube'],'seated-glute':['FcHu8mjKVV4','Sears'],'ankle-on-the-knee':['y3-p5gzwDcg','Signum Fitness & Nutrition'],
+'standing-elevated-quad-stretch':['p57zRyOGVaA','U.S. Forces Fitness'],'lying-prone-quadriceps':['Ejv4aThjZqQ','LIFT Physiotherapy'],'kneeling-hip-flexor':['eEuMCk2x0r8','BSR Physical Therapy'],'on-your-side-quad-stretch':['Z9NPI_3HXUY','Coury & Buehler Physical Therapy'],
+'hamstring-stretch':['LVY692zJK0A','Baptist Health'],'seated-floor-hamstring-stretch':['sctiIx9iWFQ','St. Peter\'s Health'],'leg-up-hamstring-stretch':['7Zdi41ng4Kk','Benjamin Boudro'],'90-90-hamstring':['h_yZV27H684','NASM'],
+'adductor-groin':['Xf8W0Q3MePE','ReflexClinic'],'side-lying-groin-stretch':['nFYPzfXPnGA','YouTube'],'the-straddle':['xGfHM3gSAGE','Live Lean TV'],
+'calf-stretch-hands-against-wall':['YTYQo4WvJHA','Travis Tarrant'],'seated-calf-stretch':['1375FbkPypQ','AccelerateSP'],'standing-soleus-and-achilles-stretch':['0WUfFXqbrmc','NeuStrength']});
+/* one follow-along video for people who would rather stretch to a video than to cards */
+const COOLVID=['qwcwu8447yY','Oliver Sjostrom','10 minute full-body cool-down'];
+
+/* ---------- food: Nigerian-first, with a European mix ----------
+   Protein ranges follow the ISSN position stand (1.4 to 2.0 g/kg for most lifters, up to 2.2 when cutting). Calorie guidance is qualitative on purpose: the app does not know anyone's exact burn. */
+const FOOD={
+ goals:{
+  lose:{name:'Lose fat',line:'Keep protein high, eat a little less than you burn, lift as usual so the weight you lose is fat.',pro:[1.8,2.2],cal:'Roughly 300 to 500 kcal a day less than you burn. Aim to lose about 0.5% to 1% of your body weight a week; faster than that and you start losing muscle.',
+   rules:['A palm of protein at every meal: eggs, fish, chicken, beans, moi moi, goat meat.','Half the plate vegetables or salad, a fist of swallow or rice, not a mountain.','Drink water or unsweetened zobo. Soft drinks, malt and juice are the easiest calories to cut.','Boil, grill, roast or steam. Fry only now and then.','Weigh yourself once a week, same morning, and let the trend guide you, not one day.']},
+  build:{name:'Build muscle',line:'A small surplus, protein at every meal, carbs around training, and patience.',pro:[1.6,2.2],cal:'Roughly 200 to 400 kcal a day more than you burn. Aim to gain about 0.25 to 0.5 kg a week. If your waist grows faster than your lifts, pull the surplus back a little.',
+   rules:['Three proper meals plus one or two snacks. Do not skip breakfast on training days.','Add one extra portion of carbs on the two meals nearest your workout: rice, yam, plantain, oats, bread.','Easy extra calories that still help: milk, peanut butter, groundnuts, eggs, avocado, olive oil on salad.','Protein every 3 to 5 hours: 30 to 40 g a time is the sweet spot.','Sleep 7 to 9 hours. Food builds nothing without it.']},
+  lean:{name:'Stay lean and strong',line:'Eat about what you burn, keep protein steady, and let training shape the rest.',pro:[1.6,2.0],cal:'About the same as you burn. Eat a bit more on training days, a bit less on rest days, and keep your weight within a kilo or two.',
+   rules:['Same plate rule: a palm of protein, a fist of carbs, half a plate of vegetables.','Carbs follow training: more on gym days, less on rest days.','Keep the treats, keep them small, keep them occasional.','Mostly home cooked. Buka and takeaway portions run large and oily.','Two litres of water a day, more when it is hot or you sweat a lot.']}},
+ /* sample days: each option gives an approximate protein figure for a normal portion */
+ meals:[
+  {k:'Breakfast',o:[
+   ['Boiled yam with egg sauce','2 eggs, tomatoes, onions, a spoon of oil','16 g','ng'],
+   ['Pap (ogi) with moi moi','2 wraps of moi moi, pap without much sugar','18 g','ng'],
+   ['Oats with milk, groundnuts and banana','Add a scoop of peanut butter to bulk','18 g','mix'],
+   ['3 eggs, wholemeal bread and avocado','Scrambled or boiled, no need for butter','22 g','eu'],
+   ['Sardines or titus on bread','One tin, squeeze of lime, pepper','22 g','mix'],
+   ['Greek yoghurt with fruit and granola','Pick the plain yoghurt, add your own fruit','17 g','eu'],
+   ['Akara with pap','4 to 5 balls. Fried, so a sometimes breakfast when losing fat','14 g','ng']]},
+  {k:'Lunch',o:[
+   ['Jollof rice with grilled chicken and coleslaw','A fist of rice, a palm of chicken, plenty of slaw','35 g','ng'],
+   ['Beans porridge (ewa) with boiled plantain','Beans are protein and fibre in one pot','20 g','ng'],
+   ['Eba, amala or fufu with efo riro','Fist-sized swallow, lots of vegetable, fish or chicken in the soup','30 g','ng'],
+   ['Ofada rice with ayamase and lean beef','Skim the oil off the top of the sauce','28 g','ng'],
+   ['Rice and beans with stew and fish','The beans lift the protein of plain rice','30 g','ng'],
+   ['Grilled chicken salad or chicken wrap','Wholemeal wrap, lots of salad, light dressing','35 g','eu'],
+   ['Pasta with tuna or chicken in tomato sauce','Two tins of tuna if bulking','35 g','eu']]},
+  {k:'Dinner',o:[
+   ['Catfish or goat pepper soup with a little yam','Light, warming, high in protein','30 g','ng'],
+   ['Grilled tilapia or croaker with roasted plantain and salad','The best post-gym dinner on this list','40 g','ng'],
+   ['Okra or ogbono soup with fish and a small swallow','Go easy on the palm oil','28 g','ng'],
+   ['Moi moi with salad or coleslaw','2 to 3 wraps, add a boiled egg inside','22 g','ng'],
+   ['Egusi with chicken and a small swallow','Egusi is calorie dense: a fist of swallow is enough','30 g','ng'],
+   ['Chicken and vegetable stir-fry with rice','Use a wok or big pan, one spoon of oil','35 g','eu'],
+   ['Vegetable omelette and a slice of bread','A light dinner for rest days when losing fat','20 g','eu']]},
+  {k:'Snacks',o:[
+   ['Roasted groundnuts, a handful','Or a small bag of kulikuli','7 g','ng'],
+   ['Boiled eggs, two','The cheapest protein snack there is','12 g','mix'],
+   ['Tiger nuts (aya) or boiled corn with ube','Fibre and slow energy','4 g','ng'],
+   ['Lean suya, beef or chicken','Ask for less oil in the yaji; skip the fat pieces','25 g','ng'],
+   ['Fruit: pawpaw, watermelon, orange, banana, pineapple','Banana or dates before training','1 g','mix'],
+   ['Greek yoghurt or a glass of milk','Easy protein, easy calories when bulking','10 g','eu'],
+   ['Protein shake with milk','Only if food is not possible: food first','30 g','eu'],
+   ['Garden egg with groundnut paste','Classic for a reason','6 g','ng']]}],
+ eat:[['Eggs','Cheap, complete protein. 2 to 4 a day is fine for most people.'],['Fish: titus (mackerel), sardines, tilapia, croaker, catfish','Protein plus omega-3 fats. Grill, boil or bake.'],['Chicken and turkey','Take the skin off when losing fat; keep it when bulking.'],['Beans, moi moi, akara (baked or air-fried)','Protein and fibre. Ewa agoyin counts, watch the oil.'],['Goat meat and lean beef','Iron and protein. Boil or grill rather than fry.'],['Ugu, efo, spinach, okra, garden egg, ewedu','Vegetables in every soup and on every plate.'],['Yam, sweet potato, boiled or unripe plantain','Good carbs around training.'],['Ofada or brown rice, oats, wholemeal bread','Slower carbs that keep you full.'],['Groundnuts, peanut butter, avocado','Healthy fats and easy calories when bulking.'],['Milk and Greek yoghurt','Protein and calcium. Plain, not sweetened.'],['Water, unsweetened zobo, tea without sugar','Drink through the day, especially in the heat.']],
+ limit:[['Soft drinks, malt, sweet juice, sugary zobo','Water, or zobo without sugar.'],['Puff puff, buns, chin chin, meat pie, sausage roll','Moi moi, boiled eggs, groundnuts, fruit.'],['Fried yam, dodo in big portions, fried rice every day','Boiled or roasted yam and plantain, jollof with a palm of protein.'],['Soups swimming in palm oil or "ata dindin" with a layer of oil','Cook with less oil and skim what floats.'],['Shawarma, fatty suya, burger and chips','Lean suya, grilled chicken, a wrap made at home.'],['Indomie on its own, every day','Add two eggs and vegetables, and not every day.'],['Huge swallow portions with a little soup','A fist of swallow, more soup, more protein in the soup.'],['Alcohol, especially beer and sweet mixers','Keep it to occasions. It slows recovery and adds empty calories.'],['Skipping meals, then eating everything at night','Three meals and a snack spaced through the day.']],
+ timing:[['1 to 3 hours before training','Carbs with some protein: rice and chicken, yam and eggs, oats and banana, bread and sardines.'],['Under an hour before','Something small and quick: a banana, dates, bread with honey. Leave the heavy food.'],['Within 2 hours after','30 to 40 g of protein with carbs: grilled fish and plantain, jollof and chicken, eggs and yam, a shake with milk if you cannot eat yet.'],['Through the day','Protein at every meal beats one huge portion. Water before, during and after.']]
+};

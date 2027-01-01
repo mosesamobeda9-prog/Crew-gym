@@ -854,4 +854,59 @@ Object.assign(A,{
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset?.n){const s=sched();savePrefs({notify:{...s.notify,[t.dataset.n]:t.checked}});syncSub()}});
 setTimeout(syncSub,4000);
 
+
+/* ===== v13: guided cool-down session + food ===== */
+let coolI=0,coolVid=false;
+const coolStep=(x,k,i,n)=>`<div class="card cool1" id="cool-${i}">${ban([{ex:x.id}],`<span class="lo small">${i+1} of ${n} · for your ${MUSCLES[k].toLowerCase()}</span><h2 style="color:#fff">${esc(x.name)}</h2>`)}
+ <p style="margin-top:12px">Ease in until you feel a stretch, never pain. Hold ${HOLD} s each side and breathe out into it.</p>
+ <div class="pair" style="margin-top:14px"><button class="main hold ${coolDone[x.id]?'did':''}" data-a="hold" data-v="${esc(x.id)}" data-i="${i}">${coolDone[x.id]?ico('check')+'Done':ico('clock')+'Hold '+HOLD+' s'}</button><button data-a="coolnext">${i+1<n?'Next':'Finish'}</button></div>
+ ${x.steps?.length?`<details class="how" style="margin-top:12px"><summary>Steps</summary><ol class="steps">${x.steps.map(s=>`<li><span>${esc(s)}</span></li>`).join('')}</ol></details>`:''}
+ <div style="margin-top:14px">${yt(x)}</div></div>`;
+S.cool=()=>{const w=works().find(x=>x.id===coolFor)||active;if(!w){tab='today';return S.today()}
+ const l=coolList(w),n=l.length,mins=Math.max(2,Math.round(n*2*2*HOLD/60)),done=l.filter(o=>coolDone[o.x.id]).length;
+ if(coolI>n)coolI=n;
+ const dots=`<div class="cdots" aria-hidden="true">${l.map((o,i)=>`<span class="${coolDone[o.x.id]?'did':i===coolI?'now':''}"></span>`).join('')}</div>`;
+ const head=`<div class="row top"><div class="grow"><p class="dim">${fresh?'Workout saved':esc(w.name)}</p><h1>Cool down</h1></div><button class="${coolI>=n?'main':''}" data-a="cooldone">${fresh?'Done':'Back'}</button></div>`;
+ if(!n)return head+`<p style="margin-top:10px">Nothing to stretch from this one. A short walk and some water will do.</p>`;
+ const vidCard=`<div class="card soft" style="margin-top:14px"><div class="row"><div class="grow"><p class="lo">Or follow a video</p><p class="small dim" style="margin-top:4px">${esc(COOLVID[2])}, by ${esc(COOLVID[1])} on YouTube.</p></div><button data-a="coolvid">${coolVid?'Hide':'Play'}</button></div>${coolVid?`<div style="margin-top:12px">${yt({id:'__cool',name:COOLVID[2],k:'st'})}</div>`:''}</div>`;
+ const body=coolI>=n?`<div class="card" style="margin-top:14px;text-align:center;padding:28px 16px"><p class="kpi">${done}/${n}</p><p class="lo" style="margin-top:6px">stretches held</p><p style="margin-top:12px">${done===n?'All done. Drink some water and eat something with protein in the next couple of hours.':'Good enough for today. The ones you skipped are below if you want them.'}</p><button class="main wide" style="margin-top:16px" data-a="cooldone">Done</button></div>`:coolStep(l[coolI].x,l[coolI].k,coolI,n);
+ const rest=l.map((o,i)=>i===coolI?'':`<button class="xr" data-a="coolgo" data-v="${i}">${pic(o.x)}<span class="grow"><h3>${esc(o.x.name)}</h3><span class="dim small">${MUSCLES[o.k]} · ${coolDone[o.x.id]?'done':'Hold '+HOLD+' s a side'}</span></span>${coolDone[o.x.id]?ico('check'):ico('fwd')}</button>`).join('');
+ return `${head}<p style="margin-top:10px">${n} stretches for the muscles you just worked, about ${mins} minutes, one at a time.</p>${dots}${body}${vidCard}
+ <h3 style="margin-top:22px">${coolI>=n?'All of today\'s stretches':'Up next'}</h3><div class="card" style="margin-top:8px;padding:4px 16px">${rest}</div>
+ <p class="small dim" style="margin-top:16px">Static holds of 10 to 30 seconds after training, a few times a week, are what the ACSM guidelines suggest. Skip anything that hurts.</p>`};
+const coolAdvance=()=>{const w=works().find(x=>x.id===coolFor)||active;if(!w)return;const l=coolList(w);let j=l.findIndex((o,i)=>i>coolI&&!coolDone[o.x.id]);if(j<0)j=l.findIndex(o=>!coolDone[o.x.id]);coolI=j<0?l.length:j;draw();scrollTo({top:0,behavior:'smooth'})};
+A.hold=(d,b)=>{if(holdT){clearInterval(holdT);holdT=null;$$('.hold.on').forEach(e=>{e.classList.remove('on');e.innerHTML=ico('clock')+'Hold '+HOLD+' s'})}
+ if(coolDone[d.v]||b.classList.contains('on'))return;try{audio??=new (window.AudioContext||window.webkitAudioContext)()}catch{}let left=HOLD*2,side=1;b.classList.add('on');const show=()=>{b.innerHTML=`${ico('clock')}${side===1?'Left or first side':'Other side'} · ${left-(side===1?HOLD:0)} s`};show();
+ holdT=setInterval(()=>{left--;if(left===HOLD){side=2;try{beep()}catch{}}if(left<=0){clearInterval(holdT);holdT=null;coolDone[d.v]=true;b.classList.remove('on');b.classList.add('did');b.innerHTML=ico('check')+'Done';try{beep()}catch{}if(tab==='cool')setTimeout(coolAdvance,900);return}show()},1000)};
+const cooldown0=A.cooldown;A.cooldown=d=>{coolI=0;coolVid=false;cooldown0(d)};
+Object.assign(A,{coolnext:()=>{if(holdT){clearInterval(holdT);holdT=null}coolI++;draw();scrollTo({top:0,behavior:'smooth'})},coolgo:d=>{if(holdT){clearInterval(holdT);holdT=null}coolI=+d.v;draw();scrollTo({top:0,behavior:'smooth'})},coolvid:()=>{coolVid=!coolVid;draw()}});
+/* the follow-along video is not an exercise, so give yt() a fake id it can find */
+YTV.__cool=[COOLVID[0],COOLVID[1]];
+/* finishing a workout now lands straight on the stretch session */
+const dofinish0=A.dofinish;A.dofinish=(...a)=>{coolI=0;coolVid=false;return dofinish0(...a)};
+
+/* ---------- food ---------- */
+const foodGoal=()=>prefs().foodGoal||'build';
+const proteinLine=g=>{const kg=weights().at(-1)?.kg;const [lo,hi]=FOOD.goals[g].pro;return kg?`<p class="kpi">${Math.round(kg*lo)}<small class="lo"> to </small>${Math.round(kg*hi)}<small class="lo"> g</small></p><p class="lo small" style="margin-top:6px">protein a day at ${num(kg,1)} kg, that is ${lo} to ${hi} g per kilo</p>`:`<p class="kpi">${lo}<small class="lo"> to </small>${hi}<small class="lo"> g/kg</small></p><p class="lo small" style="margin-top:6px">protein a day per kilo of body weight. <button class="text tap" data-a="weigh">Log your weight</button> and this turns into grams.</p>`};
+const flag=t=>t==='ng'?'<span class="tag ng">NG</span>':t==='eu'?'<span class="tag eu">EU</span>':'<span class="tag mix">NG/EU</span>';
+function foodScreen(){const g=foodGoal(),G=FOOD.goals[g];
+ const seg1=`<div class="seg" style="--n:3;--i:${['lose','build','lean'].indexOf(g)}">${['lose','build','lean'].map(k=>`<button data-a="foodgoal" data-v="${k}" aria-pressed="${k===g}">${FOOD.goals[k].name}</button>`).join('')}</div>`;
+ const meals=FOOD.meals.map(m=>`<h3 style="margin-top:20px">${m.k}</h3><div class="card" style="margin-top:8px;padding:4px 16px">${m.o.filter(o=>!(g==='lose'&&/Fried|fried/.test(o[1])&&/sometimes/.test(o[1]))||true).map(o=>`<div class="xr food"><span class="grow"><h3>${esc(o[0])} ${flag(o[3])}</h3><span class="dim small">${esc(o[1])}</span></span><span class="pro">${esc(o[2])}</span></div>`).join('')}</div>`).join('');
+ return `<section style="margin-top:16px">${seg1}
+ <div class="deep" style="margin-top:14px"><p class="lo">${esc(G.name)}</p><p style="margin-top:6px">${esc(G.line)}</p><div style="margin-top:14px">${proteinLine(g)}</div><p class="small" style="margin-top:12px">${esc(G.cal)}</p></div>
+ <h3 style="margin-top:20px">The rules that matter</h3><ol class="steps" style="margin-top:6px">${G.rules.map(r=>`<li><span>${esc(r)}</span></li>`).join('')}</ol>
+ <h2 style="margin-top:26px">A day of eating</h2><p class="dim small" style="margin-top:4px">Pick one from each. Protein figures are for a normal portion. NG is Nigerian, EU is European.</p>${meals}
+ <h2 style="margin-top:26px">Eat more of</h2><div class="card" style="margin-top:8px;padding:4px 16px">${FOOD.eat.map(([a,b])=>`<div class="xr food"><span class="grow"><h3>${esc(a)}</h3><span class="dim small">${esc(b)}</span></span></div>`).join('')}</div>
+ <h2 style="margin-top:26px">Go easy on</h2><p class="dim small" style="margin-top:4px">Nothing is banned. These just cost a lot for what they give you. The swap is on the right.</p><div class="card" style="margin-top:8px;padding:4px 16px">${FOOD.limit.map(([a,b])=>`<div class="xr food"><span class="grow"><h3>${esc(a)}</h3><span class="small" style="color:var(--act)">Swap: ${esc(b)}</span></span></div>`).join('')}</div>
+ <h2 style="margin-top:26px">Around training</h2><div class="card" style="margin-top:8px;padding:4px 16px">${FOOD.timing.map(([a,b])=>`<div class="xr food"><span class="grow"><h3>${esc(a)}</h3><span class="dim small">${esc(b)}</span></span></div>`).join('')}</div>
+ <p class="small dim" style="margin-top:16px">General guidance for healthy adults, built on the ISSN and ACSM position stands. Not medical advice: if you have diabetes, kidney problems, are pregnant or take regular medication, check with a doctor or dietitian first.</p></section>`}
+const lib0=S.library;S.library=()=>{if(exId)return lib0();let h=lib0();
+ h=h.replace(/<div class="seg" style="--n:2;--i:[01]">[\s\S]*?<\/div>/,`<div class="seg" style="--n:3;--i:${libK==='food'?2:libK==='st'?1:0}"><button data-a="libk" data-v="s" aria-pressed="${libK==='s'}">Exercises</button><button data-a="libk" data-v="st" aria-pressed="${libK==='st'}">Stretches</button><button data-a="libk" data-v="food" aria-pressed="${libK==='food'}">Food</button></div>`);
+ if(libK==='food'){const i=h.indexOf('<section style="margin-top:22px">'),m='</h1></div></div>',j=h.indexOf(m)+m.length;if(i>0&&j>m.length)h=h.slice(0,j)+h.slice(i);h=h.replace(/<input id="lq"[\s\S]*$/,foodScreen());h=h.replace('exercises and stretches, with photos and steps','exercises, stretches, and what to eat')}
+ return h};
+Object.assign(A,{food:()=>{libK='food';exId=null;go('library')},foodgoal:d=>{savePrefs({foodGoal:d.v});draw()}});
+/* a way in from Today */
+const today13=S.today;S.today=()=>{const h=today13();const g=FOOD.goals[foodGoal()];const card=`<button class="act" style="margin-top:12px;width:100%" data-a="food">${ico('spark')}<span class="grow"><b>Food for your goal</b><br><span class="small dim">${esc(g.name)}: meals to eat, meals to go easy on, and when to eat around training.</span></span>${ico('fwd')}</button>`;
+ let i=h.indexOf('<h2 class="grow">Coach');if(i>0)i=h.lastIndexOf('<section',i);return i>0?h.slice(0,i)+card+h.slice(i):h+card};
+
 }
